@@ -6,6 +6,9 @@ import 'package:e_commerce/app/core/theme/app_colors.dart';
 import 'package:e_commerce/app/modules/cart/controllers/cart_controller.dart';
 import 'package:e_commerce/app/routes/app_pages.dart';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:e_commerce/app/data/models/order_model.dart';
+import 'package:e_commerce/app/core/services/auth_service.dart';
 /// Opsi Kurir Ekspedisi Pengiriman
 class CourierOption {
   final String name;
@@ -200,17 +203,85 @@ class CheckoutController extends GetxController {
   String get formattedPromoDiscount => currencyFormatter.format(promoDiscount);
   String get formattedGrandTotal => currencyFormatter.format(grandTotal);
 
-  /// Eksekusi pemrosesan pesanan (Business Logic)
-  Future<bool> processOrder() async {
+  /// Eksekusi pemrosesan pesanan ke Cloud Firestore (Sesi 10: Real-time Cloud Transaksi)
+  Future<bool> processOrder({FirebaseFirestore? firestore}) async {
     isLoading.value = true;
     try {
-      // Simulasi latency pengolahan transaksi
-      await Future.delayed(const Duration(milliseconds: 300));
-      // Kosongkan keranjang belanja secara asinkron dari memori disk Hive
+      final now = DateTime.now();
+      final orderId =
+          'ORD-${DateFormat('yyyyMMdd').format(now)}-${now.millisecondsSinceEpoch.toString().substring(7)}';
+
+      // Identitas pengguna login dari AuthService
+      String userId = 'guest-user';
+      String userEmail = 'pembeli@kicksstore.com';
+      if (Get.isRegistered<AuthService>()) {
+        final auth = AuthService.to;
+        if (auth.currentUserId.value.isNotEmpty) {
+          userId = auth.currentUserId.value;
+        }
+        if (auth.currentUserEmail.value.isNotEmpty) {
+          userEmail = auth.currentUserEmail.value;
+        }
+      }
+
+      // Konversi item keranjang ke OrderItemModel
+      final orderItems = cart.items.map((cartItem) {
+        return OrderItemModel(
+          productId: cartItem.product.id.toString(),
+          name: cartItem.product.name.toString(),
+          imageUrl: cartItem.product.imageUrl.toString(),
+          size: int.tryParse(cartItem.selectedSize.toString()) ?? 42,
+          quantity: cartItem.quantity.toInt(),
+          price: cartItem.product.price.toInt(),
+          totalPrice: cartItem.subtotal.toInt(),
+        );
+      }).toList();
+
+      final selectedCourier = courierOptions[selectedCourierIndex.value];
+      const paymentLabels = [
+        'COD (Bayar di Tempat)',
+        'Transfer Bank (BCA / Mandiri VA)',
+        'QRIS (Gopay / OVO / ShopeePay)',
+      ];
+      final selectedPayment = selectedPaymentMethod.value >= 0 &&
+              selectedPaymentMethod.value < paymentLabels.length
+          ? paymentLabels[selectedPaymentMethod.value]
+          : paymentLabels.first;
+
+      final order = OrderModel(
+        id: orderId,
+        userId: userId,
+        userEmail: userEmail,
+        recipientName: nameController.text.trim().isNotEmpty
+            ? nameController.text.trim()
+            : 'Pembeli KicksStore',
+        recipientPhone: phoneController.text.trim(),
+        shippingAddress: addressController.text.trim(),
+        courier:
+            '${selectedCourier.name} (${currencyFormatter.format(selectedCourier.cost)})',
+        paymentMethod: selectedPayment,
+        items: orderItems,
+        subtotal: subtotal,
+        tax: tax,
+        courierFee: courierFee,
+        grandTotal: grandTotal,
+        status: 'Selesai',
+        createdAt: now,
+      );
+
+      // Tulis ke Firestore koleksi 'orders'. Error TIDAK ditelan: kalau gagal
+      // (mis. permission-denied), keranjang tidak dikosongkan dan placeOrder
+      // menampilkan pesan error. Hanya unit test (Get.testMode) yang dilewati.
+      if (firestore != null || !Get.testMode) {
+        final db = firestore ?? FirebaseFirestore.instance;
+        await db.collection('orders').doc(orderId).set(order.toMap());
+      }
+
+      // Setelah tersimpan: kosongkan keranjang dan reset kupon (kupon hanya untuk satu pesanan)
       await cart.clearCartAsync();
-      // Kupon hanya berlaku untuk satu pesanan
       discountAmount.value = 0;
       appliedCouponCode.value = '';
+      couponController.clear();
       return true;
     } finally {
       isLoading.value = false;
@@ -232,21 +303,44 @@ class CheckoutController extends GetxController {
       return;
     }
 
-    final success = await processOrder();
-    if (success) {
-      Get.defaultDialog(
-        title: 'Pesanan Berhasil! 🎉',
-        titleStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
-        middleText:
-            'Terima kasih! Pesanan sneakers impianmu sedang diproses dan tersimpan ke cloud.',
-        textConfirm: 'Lihat Riwayat Pesanan',
-        confirmTextColor: Colors.white,
-        buttonColor: AppColors.primary,
-        onConfirm: () {
-          Get.back();
-          Get.offAllNamed(Routes.ORDERS);
-        },
-      );
+    try {
+      final success = await processOrder();
+      if (!success) return;
+
+      if (!Get.testMode && Get.overlayContext != null) {
+        Get.snackbar(
+          'Pesanan Berhasil Disimpan 🎉',
+          'Sneakers impianmu berhasil dipesan dan tersimpan ke Cloud Firestore!',
+          snackPosition: SnackPosition.BOTTOM,
+          backgroundColor: AppColors.success,
+          colorText: Colors.white,
+          margin: const EdgeInsets.all(16),
+          borderRadius: 12,
+          duration: const Duration(seconds: 4),
+          icon: const Icon(Icons.check_circle_outline, color: Colors.white),
+        );
+      }
+
+      // Alihkan ke halaman Pesanan untuk melihat riwayat real-time
+      Get.offAllNamed(Routes.ORDERS);
+    } catch (e) {
+      final msg = e.toString().contains('permission-denied')
+          ? 'Firestore menolak akses. Cek tab Rules di Firebase Console (test mode / allow read, write: if true).'
+          : 'Pesanan belum tersimpan, keranjang tetap utuh. Coba lagi.';
+      if (!Get.testMode && Get.overlayContext != null) {
+        Get.snackbar(
+          'Gagal Menyimpan Pesanan',
+          msg,
+          snackPosition: SnackPosition.TOP,
+          backgroundColor: AppColors.error,
+          colorText: Colors.white,
+          margin: const EdgeInsets.all(16),
+          borderRadius: 12,
+          duration: const Duration(seconds: 6),
+        );
+      }
     }
   }
+
+
 }

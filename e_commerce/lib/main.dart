@@ -1,3 +1,4 @@
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -12,6 +13,9 @@ import 'firebase_options.dart';
 void main() async {
   // Sesi 06: Pastikan engine Flutter terinisialisasi sebelum mengakses SharedPreferences dan Hive CE
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Sesi 10: locale tanggal Indonesia (id_ID) untuk format tanggal pesanan
+  await initializeDateFormatting('id_ID', null);
 
   // Sesi 09: Inisialisasi Firebase Core dengan platform options terkonfigurasi
   await Firebase.initializeApp(
