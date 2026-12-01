@@ -87,7 +87,7 @@ class HomeView extends GetView<HomeController> {
                   color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
                 ),
                 children: const [
-                  TextSpan(text: 'Kicks'),
+                  TextSpan(text: 'Pablo Kicks'),
                   TextSpan(
                     text: 'Store',
                     style: TextStyle(color: AppColors.primary),
