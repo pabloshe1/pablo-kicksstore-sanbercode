@@ -17,6 +17,7 @@ import '../modules/register/views/register_view.dart';
 import '../modules/wishlist/bindings/wishlist_binding.dart';
 import '../modules/wishlist/views/wishlist_view.dart';
 
+import '../core/middleware/auth_middleware.dart';
 part 'app_routes.dart';
 
 class AppPages {
@@ -47,6 +48,7 @@ class AppPages {
     ),
     GetPage(
       name: _Paths.CHECKOUT,
+      middlewares: [AuthMiddleware()], // Sesi 08: Proteksi Route Guard
       page: () => const CheckoutView(),
       binding: CheckoutBinding(),
     ),
