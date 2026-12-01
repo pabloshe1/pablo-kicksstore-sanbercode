@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "601951710006",
+    "project_id": "kicksstore-smk",
+    "storage_bucket": "kicksstore-smk.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:601951710006:android:6e852832654d2cc46a2197",
+        "android_client_info": {
+          "package_name": "com.ecommerce.e_commerce"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDzhGATom3YqbfYkuggyTH14KpbvoxLFDA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

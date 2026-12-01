@@ -1,3 +1,4 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -6,15 +7,21 @@ import 'app/core/theme/app_theme.dart';
 import 'app/data/local/cart_local_datasource.dart';
 import 'app/data/local/storage_service.dart';
 import 'app/routes/app_pages.dart';
+import 'firebase_options.dart';
 
 void main() async {
-  // Memastikan jembatan komunikasi antara engine Flutter dan platform native Android/iOS telah siap
+  // Sesi 06: Pastikan engine Flutter terinisialisasi sebelum mengakses SharedPreferences dan Hive CE
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Sesi 09: Inisialisasi Firebase Core dengan platform options terkonfigurasi
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
 
   // Inisialisasi dan daftarkan StorageService secara asynchronous ke GetX dependency registry
   final storageService = await Get.putAsync(() => StorageService().init());
 
-  // Sesi 08: Inisialisasi AuthService terpusat dengan memanfaatkan SharedPreferences yang sudah dimuat
+  // Sesi 08 & 09: Inisialisasi AuthService terpusat dengan memanfaatkan SharedPreferences dan Firebase Auth
   await Get.putAsync(() => AuthService().init(prefs: storageService.prefs));
 
   // Sesi 08: Daftarkan CartLocalDataSource secara global (box cart_box sudah dibuka di StorageService)
@@ -24,12 +31,12 @@ void main() async {
   runApp(
     GetMaterialApp(
       title: "KicksStore",
-      initialRoute: AppPages.INITIAL,
-      getPages: AppPages.routes,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
       themeMode: storageService.themeMode,
+      initialRoute: AppPages.INITIAL,
+      getPages: AppPages.routes,
     ),
   );
 }
