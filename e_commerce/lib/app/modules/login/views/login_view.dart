@@ -153,7 +153,7 @@ class LoginView extends GetView<LoginController> {
                 onPressed: () {
                   Get.snackbar(
                     'Berhasil Masuk',
-                    'Selamat datang kembali di KicksStore!',
+                    'Selamat datang kembali di Pablo KicksStore!',
                     snackPosition: SnackPosition.BOTTOM,
                     backgroundColor: AppColors.success,
                     colorText: Colors.white,
