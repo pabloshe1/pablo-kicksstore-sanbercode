@@ -26,6 +26,17 @@ class WishlistView extends GetView<WishlistController> {
           ),
         ),
         actions: [
+        // Sesi 07 (Tantangan): tombol Kosongkan Wishlist, hanya tampil jika wishlist tidak kosong
+        Obx(
+          () => controller.wishlistItems.isEmpty
+              ? const SizedBox.shrink()
+              : IconButton(
+                  tooltip: 'Kosongkan Wishlist',
+                  icon: const Icon(Icons.delete_sweep_rounded),
+                  onPressed: controller.clearWishlist,
+                ),
+        ),
+
           // Navigasi ke Keranjang Belanja dengan Badge Kuantitas Reaktif (Sesi 03)
           Stack(
             alignment: Alignment.center,
