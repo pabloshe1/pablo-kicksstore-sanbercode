@@ -225,7 +225,11 @@ class CheckoutController extends GetxController {
       }
 
       // Konversi item keranjang ke OrderItemModel
-      final orderItems = cart.items.map((cartItem) {
+      // Selective Checkout (Sesi 11): hanya item yang dicentang yang diproses
+      final itemsToCheckout = cart.selectedItems;
+      if (itemsToCheckout.isEmpty) return false;
+
+      final orderItems = itemsToCheckout.map((cartItem) {
         return OrderItemModel(
           productId: cartItem.product.id.toString(),
           name: cartItem.product.name.toString(),
@@ -278,7 +282,8 @@ class CheckoutController extends GetxController {
       }
 
       // Setelah tersimpan: kosongkan keranjang dan reset kupon (kupon hanya untuk satu pesanan)
-      await cart.clearCartAsync();
+      // Hanya item yang di-checkout dihapus; item yang tidak dicentang tetap aman di keranjang
+      await cart.removeSelectedItemsAsync();
       discountAmount.value = 0;
       appliedCouponCode.value = '';
       couponController.clear();
@@ -294,6 +299,19 @@ class CheckoutController extends GetxController {
       Get.snackbar(
         'Data Belum Lengkap',
         'Silakan lengkapi formulir pengiriman sebelum melanjutkan.',
+        snackPosition: SnackPosition.TOP,
+        backgroundColor: AppColors.error,
+        colorText: Colors.white,
+        margin: const EdgeInsets.all(16),
+        borderRadius: 12,
+      );
+      return;
+    }
+
+    if (cart.selectedItems.isEmpty) {
+      Get.snackbar(
+        'Belum Ada Item Dipilih',
+        'Centang minimal satu sepatu di keranjang untuk checkout.',
         snackPosition: SnackPosition.TOP,
         backgroundColor: AppColors.error,
         colorText: Colors.white,
